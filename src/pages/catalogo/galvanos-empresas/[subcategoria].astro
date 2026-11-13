@@ -1,0 +1,59 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import WhatsAppButton from '../../../components/WhatsAppButton.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import { subcategoriasGalvanos, getProductosSubcategoria } from '../../../data/galvanos';
+
+export function getStaticPaths() {
+  return subcategoriasGalvanos.map((sub) => ({
+    params: { subcategoria: sub.slug },
+    props: { sub, productos: getProductosSubcategoria(sub) },
+  }));
+}
+
+const { sub, productos } = Astro.props;
+---
+
+<Layout title={`${sub.nombre} | Galvanos para Empresas e Instituciones | Productos Náuticos`} description={sub.descripcion}>
+  <Header />
+  <main>
+    <section class="relative h-40 md:h-52 flex items-center justify-center overflow-hidden">
+      <div class="absolute inset-0">
+        <img src="/header.png" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-navy-950/60"></div>
+      </div>
+      <div class="relative z-10 text-center px-4">
+        <a href="/catalogo/galvanos-empresas/" class="text-white/70 text-sm hover:text-white transition">← Galvanos para Empresas e Instituciones</a>
+        <h1 class="text-3xl md:text-4xl font-display font-bold text-white mt-2">{sub.nombre}</h1>
+        <p class="text-white/70 text-sm mt-1">{productos.length} {productos.length === 1 ? 'producto' : 'productos'}</p>
+      </div>
+    </section>
+
+    <section class="bg-gray-100 -mt-4 relative z-10 pb-16">
+      <div class="max-w-6xl mx-auto px-4">
+        <div class="bg-white rounded-t-3xl shadow-lg px-4 sm:px-8 pt-10 pb-12">
+          {productos.length === 0 ? (
+            <div class="text-center py-12">
+              <img src={sub.imagen} alt={sub.nombre} class="w-28 h-28 object-contain mx-auto mb-6" />
+              <p class="text-navy-600 mb-6">Próximamente productos en esta categoría. Contáctanos para cotizar.</p>
+              <a
+                href={`https://wa.me/56986381820?text=${encodeURIComponent(`Hola! Me interesa la categoría: ${sub.nombre}`)}`}
+                target="_blank"
+                rel="noopener"
+                class="btn-primary"
+              >
+                Consultar por WhatsApp
+              </a>
+            </div>
+          ) : (
+            <ProductGrid products={productos} />
+          )}
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <WhatsAppButton />
+</Layout>
