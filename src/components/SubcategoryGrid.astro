@@ -1,0 +1,26 @@
+---
+interface Item {
+  href: string;
+  nombre: string;
+  imagen: string;
+  detalle?: string;
+}
+interface Props {
+  items: Item[];
+}
+const { items } = Astro.props;
+---
+
+<div class="flex flex-wrap justify-center gap-x-6 gap-y-10 md:gap-x-10">
+  {items.map((item) => (
+    <a href={item.href} class="group flex flex-col items-center text-center w-32 md:w-40">
+      <div class="w-24 h-24 md:w-28 md:h-28 rounded-full bg-white shadow-md border border-navy-100 overflow-hidden flex items-center justify-center mb-3 group-hover:shadow-xl group-hover:scale-105 transition-all duration-300">
+        <img src={item.imagen} alt={item.nombre} class="w-full h-full object-contain p-2" loading="lazy" />
+      </div>
+      <span class="text-xs md:text-sm font-medium text-navy-800 group-hover:text-navy-950 leading-snug">
+        {item.nombre}
+      </span>
+      {item.detalle && <span class="text-xs text-gray-400 mt-1">{item.detalle}</span>}
+    </a>
+  ))}
+</div>

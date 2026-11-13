@@ -9,7 +9,7 @@ import { getProducts } from '../../data/products';
 export function getStaticPaths() {
   // Categorías con página propia (índice de subcategorías): no se generan acá
   // para evitar que dos páginas escriban la misma URL.
-  const conPaginaPropia = ['escudos', 'galvanos-empresas'];
+  const conPaginaPropia = ['escudos', 'galvanos-empresas', 'defensa-y-seguridad'];
   return categories.filter((cat) => !conPaginaPropia.includes(cat.slug)).map((cat) => ({
     params: { slug: cat.slug },
     props: { category: cat },

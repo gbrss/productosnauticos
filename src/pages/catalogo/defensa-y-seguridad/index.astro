@@ -1,0 +1,54 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import WhatsAppButton from '../../../components/WhatsAppButton.astro';
+import SubcategoryGrid from '../../../components/SubcategoryGrid.astro';
+import { nodosDefensa, getProductosNodo } from '../../../data/defensa';
+
+const cuenta = (n: number, singular: string, plural: string) => `${n} ${n === 1 ? singular : plural}`;
+
+const items = nodosDefensa.map((nodo) => {
+  let detalle: string | undefined;
+  if (nodo.hijos) detalle = cuenta(nodo.hijos.length, 'categoría', 'categorías');
+  else if (!nodo.enlace) detalle = cuenta(getProductosNodo(nodo).length, 'producto', 'productos');
+  return {
+    href: nodo.enlace ?? `/catalogo/defensa-y-seguridad/${nodo.slug}/`,
+    nombre: nodo.nombre,
+    imagen: nodo.imagen,
+    detalle,
+  };
+});
+---
+
+<Layout title="FF.AA., Carabineros y Gendarmería | Catálogo Productos Náuticos" description="Regalos corporativos y recuerdos institucionales para Ejército, Fuerza Aérea, Carabineros, Gendarmería, Infantería de Marina y Buzos Tácticos.">
+  <Header />
+  <main>
+    <section class="relative h-56 md:h-72 flex items-center justify-center overflow-hidden">
+      <div class="absolute inset-0">
+        <img src="/header.png" alt="FF.AA., Carabineros y Gendarmería" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-navy-950/55"></div>
+      </div>
+      <div class="relative z-10 flex flex-col items-center text-center px-4">
+        <a href="/catalogo/" class="text-white/80 text-sm hover:underline mb-2">← Catálogo</a>
+        <h1 class="text-3xl md:text-5xl font-display font-extrabold text-white tracking-wide drop-shadow-lg">
+          FF.AA., CARABINEROS Y GENDARMERÍA
+        </h1>
+        <p class="text-white/80 text-sm mt-2">{items.length} categorías</p>
+      </div>
+    </section>
+
+    <section class="bg-gray-100 -mt-6 relative z-10 pb-20">
+      <div class="max-w-6xl mx-auto px-4">
+        <div class="bg-white rounded-t-3xl shadow-lg px-4 sm:px-8 pt-10 pb-16">
+          <h2 class="text-center text-2xl md:text-3xl font-display font-bold text-navy-900 mb-10 underline decoration-navy-900 decoration-2 underline-offset-8">
+            CATEGORÍAS
+          </h2>
+          <SubcategoryGrid items={items} />
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <WhatsAppButton />
+</Layout>

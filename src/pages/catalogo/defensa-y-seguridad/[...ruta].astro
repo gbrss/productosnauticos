@@ -1,0 +1,94 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import WhatsAppButton from '../../../components/WhatsAppButton.astro';
+import ProductGrid from '../../../components/ProductGrid.astro';
+import SubcategoryGrid from '../../../components/SubcategoryGrid.astro';
+import { nodosDefensa, getProductosNodo } from '../../../data/defensa';
+
+// Una página por cada sección de "FF.AA., Carabineros y Gendarmería":
+//  - nivel 1: /catalogo/defensa-y-seguridad/<seccion>/            (ej. fuerza-aerea, ejercito)
+//  - nivel 2: /catalogo/defensa-y-seguridad/ejercito/<seccion>/   (ej. galvanos)
+// Las secciones con `enlace` (Infantería de Marina) ya tienen su propia página y no se generan.
+export function getStaticPaths() {
+  const paginas: { params: { ruta: string }; props: { nodo: any; padreSlug?: string; padreNombre?: string } }[] = [];
+  for (const nodo of nodosDefensa) {
+    if (nodo.enlace) continue;
+    paginas.push({ params: { ruta: nodo.slug }, props: { nodo } });
+    for (const hijo of nodo.hijos ?? []) {
+      paginas.push({
+        params: { ruta: `${nodo.slug}/${hijo.slug}` },
+        props: { nodo: hijo, padreSlug: nodo.slug, padreNombre: nodo.nombre },
+      });
+    }
+  }
+  return paginas;
+}
+
+const { nodo, padreSlug, padreNombre } = Astro.props;
+const base = '/catalogo/defensa-y-seguridad/';
+const volverHref = padreSlug ? `${base}${padreSlug}/` : base;
+const volverTexto = padreNombre ?? 'FF.AA., Carabineros y Gendarmería';
+
+const esIndice = Array.isArray(nodo.hijos) && nodo.hijos.length > 0;
+const productos = esIndice ? [] : getProductosNodo(nodo);
+const items = esIndice
+  ? nodo.hijos.map((h: any) => {
+      const n = getProductosNodo(h).length;
+      return {
+        href: `${base}${nodo.slug}/${h.slug}/`,
+        nombre: h.nombre,
+        imagen: h.imagen,
+        detalle: `${n} ${n === 1 ? 'producto' : 'productos'}`,
+      };
+    })
+  : [];
+const subtitulo = esIndice
+  ? `${items.length} categorías`
+  : `${productos.length} ${productos.length === 1 ? 'producto' : 'productos'}`;
+---
+
+<Layout title={`${nodo.nombre} | FF.AA., Carabineros y Gendarmería | Productos Náuticos`} description={`${nodo.nombre}: regalos corporativos y recuerdos institucionales.`}>
+  <Header />
+  <main>
+    <section class="relative h-40 md:h-52 flex items-center justify-center overflow-hidden">
+      <div class="absolute inset-0">
+        <img src="/header.png" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-navy-950/60"></div>
+      </div>
+      <div class="relative z-10 text-center px-4">
+        <a href={volverHref} class="text-white/70 text-sm hover:text-white transition">← {volverTexto}</a>
+        <h1 class="text-3xl md:text-4xl font-display font-bold text-white mt-2">{nodo.nombre}</h1>
+        <p class="text-white/70 text-sm mt-1">{subtitulo}</p>
+      </div>
+    </section>
+
+    <section class="bg-gray-100 -mt-4 relative z-10 pb-16">
+      <div class="max-w-6xl mx-auto px-4">
+        <div class="bg-white rounded-t-3xl shadow-lg px-4 sm:px-8 pt-10 pb-12">
+          {esIndice ? (
+            <SubcategoryGrid items={items} />
+          ) : productos.length === 0 ? (
+            <div class="text-center py-12">
+              <img src={nodo.imagen} alt={nodo.nombre} class="w-28 h-28 object-contain mx-auto mb-6" />
+              <p class="text-navy-600 mb-6">Próximamente productos en esta categoría. Contáctanos para cotizar.</p>
+              <a
+                href={`https://wa.me/56986381820?text=${encodeURIComponent(`Hola! Me interesa la categoría: ${nodo.nombre}`)}`}
+                target="_blank"
+                rel="noopener"
+                class="btn-primary"
+              >
+                Consultar por WhatsApp
+              </a>
+            </div>
+          ) : (
+            <ProductGrid products={productos} />
+          )}
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <WhatsAppButton />
+</Layout>
