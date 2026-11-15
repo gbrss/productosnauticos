@@ -68,22 +68,21 @@ const navItems = [
 
       <!-- Right actions -->
       <div class="flex items-center gap-1 sm:gap-3 flex-shrink-0">
-        <a href="/carrito" class="relative p-2 text-navy-700 hover:text-navy-900 transition">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-          </svg>
-          <span class="absolute -top-0.5 -right-0.5 bg-navy-900 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">0</span>
-        </a>
-        
-        <div class="hidden md:block relative">
-          <input 
-            type="search" 
-            placeholder="Buscar ..." 
-            class="w-48 lg:w-56 pl-4 pr-10 py-2 text-sm border border-navy-200 rounded-full focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent"
+        <div class="hidden md:block relative" data-search-root>
+          <input
+            type="search"
+            placeholder="Buscar productos ..."
+            autocomplete="off"
+            data-search-input
+            class="w-48 lg:w-64 pl-4 pr-10 py-2 text-sm border border-navy-200 rounded-full focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent"
           />
-          <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-navy-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
+          <div
+            data-search-results
+            class="hidden absolute right-0 mt-2 w-[22rem] max-h-[70vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-navy-100 z-[60] py-2"
+          ></div>
         </div>
 
         <!-- Mobile menu button -->
@@ -99,6 +98,19 @@ const navItems = [
   <!-- Mobile menu -->
   <div id="mobile-menu" class="hidden lg:hidden border-t border-navy-100 bg-white">
     <nav class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">
+      <div class="relative mb-2" data-search-root>
+        <input
+          type="search"
+          placeholder="Buscar productos ..."
+          autocomplete="off"
+          data-search-input
+          class="w-full pl-4 pr-10 py-2.5 text-sm border border-navy-200 rounded-full focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent"
+        />
+        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-navy-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <div data-search-results class="hidden mt-2 max-h-80 overflow-y-auto bg-white rounded-2xl border border-navy-100 shadow-lg py-2"></div>
+      </div>
       {navItems.map((item) => (
         <a href={item.href} class="px-3 py-2.5 text-sm font-medium text-navy-700 hover:bg-navy-50 rounded-lg">
           {item.label}
@@ -112,4 +124,76 @@ const navItems = [
   const btn = document.getElementById('mobile-menu-btn');
   const menu = document.getElementById('mobile-menu');
   btn?.addEventListener('click', () => menu?.classList.toggle('hidden'));
+
+  // Buscador en vivo: carga el índice una sola vez (al primer foco) y filtra.
+  type Item = { n: string; s: string; p: string; i: string; u: string };
+  let indexPromise: Promise<Item[]> | null = null;
+  const loadIndex = () => {
+    if (!indexPromise) {
+      indexPromise = fetch('/search-index.json')
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []);
+    }
+    return indexPromise;
+  };
+
+  const norm = (s: string) =>
+    s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  const esc = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string
+    ));
+
+  const roots = document.querySelectorAll<HTMLElement>('[data-search-root]');
+  roots.forEach((root) => {
+    const input = root.querySelector<HTMLInputElement>('[data-search-input]');
+    const box = root.querySelector<HTMLElement>('[data-search-results]');
+    if (!input || !box) return;
+
+    let items: Item[] = [];
+    let t: number | undefined;
+
+    const render = (q: string) => {
+      const nq = norm(q.trim());
+      if (nq.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const res = items
+        .filter((it) => norm(it.n).includes(nq) || norm(it.s).includes(nq))
+        .slice(0, 8);
+      if (res.length === 0) {
+        box.innerHTML = '<p class="px-4 py-3 text-sm text-navy-400">Sin resultados para “' + esc(q) + '”</p>';
+      } else {
+        box.innerHTML = res.map((it) => (
+          '<a href="' + it.u + '" class="flex items-center gap-3 px-3 py-2 hover:bg-navy-50 transition">' +
+            '<span class="w-11 h-11 flex-shrink-0 rounded-lg bg-gray-50 border border-navy-50 overflow-hidden flex items-center justify-center">' +
+              (it.i
+                ? '<img src="' + it.i + '" alt="" loading="lazy" class="w-full h-full object-contain p-1" />'
+                : '<span class="text-navy-200">⚓</span>') +
+            '</span>' +
+            '<span class="min-w-0 flex-1">' +
+              '<span class="block text-xs font-medium text-navy-800 leading-snug line-clamp-2">' + esc(it.n) + '</span>' +
+              (it.p ? '<span class="block text-xs font-bold text-navy-900 mt-0.5">' + esc(it.p) + '</span>' : '') +
+            '</span>' +
+          '</a>'
+        )).join('');
+      }
+      box.classList.remove('hidden');
+    };
+
+    input.addEventListener('focus', loadIndex);
+    input.addEventListener('input', () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(async () => {
+        items = await loadIndex();
+        render(input.value);
+      }, 120);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!root.contains(e.target as Node)) { box.classList.add('hidden'); }
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { box.classList.add('hidden'); input.blur(); }
+    });
+  });
 </script>

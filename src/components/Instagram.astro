@@ -1,12 +1,16 @@
 ---
-const posts = [
-  { id: 1, image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=400&auto=format&fit=crop' },
-  { id: 2, image: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?q=80&w=400&auto=format&fit=crop' },
-  { id: 3, image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=400&auto=format&fit=crop' },
-  { id: 4, image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?q=80&w=400&auto=format&fit=crop' },
-  { id: 5, image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?q=80&w=400&auto=format&fit=crop' },
-  { id: 6, image: 'https://images.unsplash.com/photo-1590523277543-a94d2e4eb00b?q=80&w=400&auto=format&fit=crop' },
-];
+import { getAllProducts } from '../data/products';
+
+// Pool de productos con foto. El azar se resuelve en el cliente para que
+// varíe en cada visita (evita que el caché de Cloudflare lo congele).
+const pool = getAllProducts()
+  .filter((p) => p.image)
+  .map((p) => ({ i: p.image as string, u: `/producto/${p.slug}`, n: p.name }));
+
+// Mezcla simple para el fallback sin JS (orden distinto en cada build).
+const shuffled = [...pool].sort(() => Math.random() - 0.5);
+const fallback = shuffled.slice(0, 6);
+const TILES = 6;
 ---
 
 <section class="py-16 bg-navy-950 text-white">
@@ -14,13 +18,13 @@ const posts = [
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-10">
       <div>
         <h2 class="text-2xl md:text-3xl font-display font-bold mb-2">Síguenos en Instagram</h2>
-        <p class="text-navy-300">@productosnauticos.cl — Nuestra empresa ofrece trabajos exclusivos.</p>
+        <p class="text-navy-300">@productosnauticos.cl — Una muestra de nuestros trabajos exclusivos.</p>
       </div>
-      <a 
-        href="https://instagram.com/productosnauticos.cl" 
-        target="_blank" 
+      <a
+        href="https://instagram.com/productosnauticos.cl"
+        target="_blank"
         rel="noopener"
-        class="inline-flex items-center gap-2 bg-gradient-to-r from-purple-500 to-pink-500 px-6 py-3 rounded-full font-semibold hover:opacity-90 transition"
+        class="inline-flex items-center gap-2 bg-gradient-to-r from-purple-500 to-pink-500 px-6 py-3 rounded-full font-semibold hover:opacity-90 transition self-start"
       >
         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
           <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
@@ -29,27 +33,62 @@ const posts = [
       </a>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-      {posts.map((post) => (
-        <a 
-          href="https://instagram.com/productosnauticos.cl" 
-          target="_blank" 
-          rel="noopener"
-          class="aspect-square overflow-hidden rounded-xl group relative"
+    <div id="ig-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4" data-tiles={TILES}>
+      {fallback.map((item) => (
+        <a
+          href={item.u}
+          class="ig-tile group relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-white/10 shadow-lg"
+          title={item.n}
         >
-          <!-- <img 
-            src={post.image} 
-            alt="Post de Instagram"
-            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-            loading="lazy"
-          />-->
-          <div class="absolute inset-0 bg-navy-900/0 group-hover:bg-navy-900/40 transition flex items-center justify-center">
-            <svg class="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069z"/>
-            </svg>
-          </div>
+          <img src={item.i} alt={item.n} loading="lazy" class="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-110" />
+          <span class="absolute inset-0 bg-gradient-to-t from-navy-950/70 via-navy-900/0 to-navy-900/0 opacity-0 group-hover:opacity-100 transition flex items-end justify-start p-3">
+            <span class="flex items-center gap-1.5 text-white text-xs font-medium">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 3.25.15 4.77 1.7 4.92 4.92.058 1.27.07 1.65.07 4.85s-.012 3.58-.07 4.85c-.15 3.22-1.66 4.77-4.92 4.92-1.27.058-1.65.07-4.85.07s-3.58-.012-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.012-3.58.07-4.85C2.38 3.93 3.9 2.38 7.15 2.23 8.42 2.2 8.8 2.2 12 2.2z"/></svg>
+              Ver producto
+            </span>
+          </span>
         </a>
       ))}
     </div>
   </div>
 </section>
+
+<script
+  is:inline
+  type="application/json"
+  id="ig-pool"
+  set:html={JSON.stringify(pool)}
+></script>
+<script>
+  // Elige TILES productos al azar del catálogo en cada visita.
+  (() => {
+    const grid = document.getElementById('ig-grid');
+    const raw = document.getElementById('ig-pool')?.textContent;
+    if (!grid || !raw) return;
+    let pool: { i: string; u: string; n: string }[] = [];
+    try { pool = JSON.parse(raw); } catch { return; }
+    if (pool.length < 2) return;
+
+    const n = parseInt(grid.getAttribute('data-tiles') || '6', 10);
+    // Fisher–Yates para una muestra sin repetir.
+    const a = pool.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    const pick = a.slice(0, n);
+
+    grid.innerHTML = pick.map((it) => (
+      '<a href="' + it.u + '" title="' + it.n.replace(/"/g, '&quot;') + '" ' +
+        'class="ig-tile group relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-white/10 shadow-lg">' +
+        '<img src="' + it.i + '" alt="" loading="lazy" class="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-110" />' +
+        '<span class="absolute inset-0 bg-gradient-to-t from-navy-950/70 via-navy-900/0 to-navy-900/0 opacity-0 group-hover:opacity-100 transition flex items-end justify-start p-3">' +
+          '<span class="flex items-center gap-1.5 text-white text-xs font-medium">' +
+            '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 3.25.15 4.77 1.7 4.92 4.92.058 1.27.07 1.65.07 4.85s-.012 3.58-.07 4.85c-.15 3.22-1.66 4.77-4.92 4.92-1.27.058-1.65.07-4.85.07s-3.58-.012-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.012-3.58.07-4.85C2.38 3.93 3.9 2.38 7.15 2.23 8.42 2.2 8.8 2.2 12 2.2z"/></svg>' +
+            'Ver producto' +
+          '</span>' +
+        '</span>' +
+      '</a>'
+    )).join('');
+  })();
+</script>

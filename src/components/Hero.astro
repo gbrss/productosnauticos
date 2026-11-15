@@ -1,5 +1,13 @@
 ---
 // Hero section
+const wp = 'https://i0.wp.com/nautigift.cl/wp-content/uploads/';
+const heroImgs = [
+  { img: `${wp}2021/05/S-049-3.jpg?fit=400%2C400&ssl=1`, label: 'Salvavidas de bronce' },
+  { img: `${wp}2021/06/R-090-B-e1624485285406.jpg?fit=400%2C400&ssl=1`, label: 'Reloj náutico' },
+  { img: `${wp}2020/09/P-022.jpg?fit=1200%2C1200&ssl=1`, label: 'Pisapapel brújula' },
+  { img: `${wp}2021/05/PG-100.jpg?fit=1200%2C1200&ssl=1`, label: 'Parche bordado' },
+  { img: `${wp}2024/11/R-298-B.jpg?fit=1200%2C1200&ssl=1`, label: 'Set náutico' },
+];
 ---
 
 <section class="relative min-h-[80vh] flex items-center justify-center overflow-hidden">
@@ -35,46 +43,47 @@
       VER PRODUCTOS
     </a>
 
-    <!-- Product icons - now inside the flow, not absolute -->
-    <div class="mt-12 flex justify-center gap-4 md:gap-6">
-      <div class="bg-white/95 backdrop-blur rounded-xl p-3 shadow-xl">
-        <div class="w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
-          <span class="text-2xl md:text-3xl"><img src="https://i0.wp.com/nautigift.cl/wp-content/uploads/2020/09/P-022.jpg?fit=1200%2C1200&ssl=1" class="w-full h-full object-cover" /></span>
-        </div>
-      </div>
-      <div class="bg-white/95 backdrop-blur rounded-xl p-3 shadow-xl">
-        <div class="w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
-          <span class="text-2xl md:text-3xl"><img src="https://i0.wp.com/nautigift.cl/wp-content/uploads/2021/06/R-090-B-e1624485285406.jpg?fit=400%2C400&ssl=1" class="w-full h-full object-cover" /></span>
-        </div>
-      </div>
-      <div class="bg-white/95 backdrop-blur rounded-xl p-3 shadow-xl">
-        <div class="w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-lg flex items-center justify-center">
-          <span class="text-2xl md:text-3xl"><img src="https://i0.wp.com/nautigift.cl/wp-content/uploads/2021/05/PG-100.jpg?fit=1200%2C1200&ssl=1" class="w-full h-full object-cover" /></span>
-        </div>
-      </div>
-      <div class="bg-white/95 backdrop-blur rounded-xl p-3 shadow-xl">
-        <div class="w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-stone-100 to-stone-200 rounded-lg flex items-center justify-center">
-          <span class="text-2xl md:text-3xl"><img src="https://i0.wp.com/nautigift.cl/wp-content/uploads/2024/11/R-298-B.jpg?fit=1200%2C1200&ssl=1" class="w-full h-full object-cover" /></span>
-        </div>
-      </div>
+    <!-- Vitrina de productos: 5 chips flotantes -->
+    <div class="mt-14 flex justify-center items-end gap-3 sm:gap-5 md:gap-7">
+      {heroImgs.map((it, idx) => (
+        <a
+          href="/catalogo"
+          title={it.label}
+          class="hero-chip group relative block rounded-full bg-white p-2 sm:p-2.5 ring-1 ring-white/70 shadow-[0_10px_30px_-8px_rgba(2,24,54,0.55)] hover:-translate-y-2 hover:ring-gold-400 transition-all duration-300"
+          style={`--d:${idx * 0.6}s`}
+        >
+          <span class="block w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full overflow-hidden bg-gray-50 flex items-center justify-center">
+            <img src={it.img} alt={it.label} loading="lazy" class="w-full h-full object-contain p-1.5 group-hover:scale-110 transition-transform duration-500" />
+          </span>
+          <span class="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-white/0 group-hover:text-white/90 transition">{it.label}</span>
+        </a>
+      ))}
     </div>
   </div>
 </section>
 
 <style>
-  /* Ken Burns: paneo + zoom lento. Funciona sin JS y mantiene la carta nítida. */
+  /* Ken Burns: paneo + zoom muy lento y sutil. Mantiene la carta nítida. */
   .hero-bg {
     transform-origin: 50% 45%;
-    animation: heroKenBurns 34s ease-in-out infinite alternate;
+    animation: heroKenBurns 70s ease-in-out infinite alternate;
     will-change: transform;
   }
   @keyframes heroKenBurns {
-    0%   { transform: scale(1.05) translate3d(0, 0, 0); }
-    100% { transform: scale(1.13) translate3d(-2%, -1.5%, 0); }
+    0%   { transform: scale(1.03) translate3d(0, 0, 0); }
+    100% { transform: scale(1.07) translate3d(-1.2%, -0.9%, 0); }
   }
+  /* Chips de productos: flotar suave con desfase por chip. */
+  .hero-chip { animation: heroFloat 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes heroFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-7px); }
+  }
+  .hero-chip:hover { animation-play-state: paused; }
   /* Respeta a quien prefiere menos movimiento: imagen fija y sin WebGL. */
   @media (prefers-reduced-motion: reduce) {
-    .hero-bg { animation: none; transform: scale(1.03); }
+    .hero-bg { animation: none; transform: scale(1.02); }
+    .hero-chip { animation: none; }
     #hero-ripple { display: none !important; }
   }
 </style>
@@ -97,7 +106,7 @@
       varying vec2 uv;
       void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }
     `;
-    // Amplitud mínima (0.0035) para que texto y sondas de la carta sigan legibles.
+    // Amplitud mínima para que texto y sondas de la carta sigan legibles.
     const fs = `
       precision mediump float;
       varying vec2 uv;
@@ -112,9 +121,9 @@
         vec2 st = (uv - 0.5) * (canvasAspect / (imgAspect * scale)) + 0.5;
         // Ondas cruzadas suaves, más marcadas hacia abajo (zona de mar)
         float depth = smoothstep(0.15, 1.0, st.y);
-        float wx = sin(st.y * 22.0 + t * 0.9) * 0.0035;
-        float wy = cos(st.x * 18.0 + t * 0.7) * 0.0026;
-        vec2 off = vec2(wx, wy) * (0.45 + depth);
+        float wx = sin(st.y * 18.0 + t * 0.45) * 0.0020;
+        float wy = cos(st.x * 15.0 + t * 0.35) * 0.0015;
+        vec2 off = vec2(wx, wy) * (0.5 + depth);
         vec2 suv = clamp(st + off, 0.0, 1.0);
         gl_FragColor = texture2D(tex, suv);
       }
