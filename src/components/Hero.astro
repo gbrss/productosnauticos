@@ -49,17 +49,17 @@ const CHIPS = 5;
     </a>
 
     <!-- Vitrina de productos: 5 chips que rotan al azar con destellos -->
-    <div id="hero-showcase" class="mt-14 flex justify-center items-end gap-2 sm:gap-6 md:gap-8" data-chips={CHIPS}>
+    <div id="hero-showcase" class="mt-14 flex justify-center items-end gap-2.5 sm:gap-6 md:gap-8" data-chips={CHIPS}>
       {heroImgs.map((it, idx) => (
         <a
           href={it.u}
           title={it.n}
           data-chip
-          class="hero-chip group relative block rounded-full hover:-translate-y-2 transition-transform duration-300"
+          class={`hero-chip group relative block rounded-full hover:-translate-y-2 transition-transform duration-300 ${idx === 4 ? 'hidden sm:block' : ''}`}
           style={`--d:${idx * 0.7}s`}
         >
           <span class="chip-ring" aria-hidden="true"></span>
-          <span class="chip-disc block relative w-16 h-16 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-white">
+          <span class="chip-disc block relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-white">
             <img data-chip-img src={it.i} alt={it.n} loading="lazy" class="chip-img is-front" />
             <img data-chip-img alt="" aria-hidden="true" class="chip-img" />
             <span class="chip-flash" aria-hidden="true"></span>
