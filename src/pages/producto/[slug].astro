@@ -5,6 +5,7 @@ import Footer from '../../components/Footer.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import { categories } from '../../data/categories';
 import { getAllProducts, getProducts } from '../../data/products';
+import { nicer, cleanDescription } from '../../lib/text';
 
 export function getStaticPaths() {
   return getAllProducts().map((p) => ({
@@ -28,15 +29,8 @@ const largeImage = product.image
 
 // Datos estructurados (schema.org Product) para resultados enriquecidos y
 // para que Google pueda leer el producto desde la propia ficha.
-const SMALL = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'y', 'o', 'a', 'en', 'para', 'por', 'un', 'una', 'al', 'su']);
-const nicer = (s: string) =>
-  s.toLowerCase().split(/\s+/).filter(Boolean).map((w, i) =>
-    i > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)
-  ).join(' ');
-
 const nombre = nicer(product.name);
-let descr = (product.description || '').replace(/\s+/g, ' ').trim();
-if (!descr || /^(Peso:|Dimensiones:)/i.test(descr)) descr = descr ? `${nombre}. ${descr}` : nombre;
+const descr = cleanDescription(product.name, product.description);
 
 const priceNum = product.price ? parseInt(product.price.replace(/[^\d]/g, ''), 10) : null;
 const canonical = new URL(`/producto/${product.slug}`, Astro.site).href;
