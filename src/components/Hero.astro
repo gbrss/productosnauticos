@@ -1,13 +1,18 @@
 ---
 // Hero section
-const wp = 'https://i0.wp.com/nautigift.cl/wp-content/uploads/';
-const heroImgs = [
-  { img: `${wp}2021/05/S-049-3.jpg?fit=400%2C400&ssl=1`, label: 'Salvavidas de bronce' },
-  { img: `${wp}2021/06/R-090-B-e1624485285406.jpg?fit=400%2C400&ssl=1`, label: 'Reloj náutico' },
-  { img: `${wp}2020/09/P-022.jpg?fit=1200%2C1200&ssl=1`, label: 'Pisapapel brújula' },
-  { img: `${wp}2021/05/PG-100.jpg?fit=1200%2C1200&ssl=1`, label: 'Parche bordado' },
-  { img: `${wp}2024/11/R-298-B.jpg?fit=1200%2C1200&ssl=1`, label: 'Set náutico' },
-];
+import { getAllProducts } from '../data/products';
+import { nicer } from '../lib/text';
+
+// Pool de productos con foto para la vitrina rotativa. El azar y la rotación
+// infinita se resuelven en el cliente; limitamos el pool para no inflar el HTML.
+const pool = getAllProducts()
+  .filter((p) => p.image)
+  .map((p) => ({ i: p.image as string, n: nicer(p.name), u: `/producto/${p.slug}` }));
+
+const shuffled = [...pool].sort(() => Math.random() - 0.5);
+const heroPool = shuffled.slice(0, 150);
+const heroImgs = shuffled.slice(0, 5); // render inicial (fallback sin JS)
+const CHIPS = 5;
 ---
 
 <section class="relative min-h-[80vh] flex items-center justify-center overflow-hidden">
@@ -43,23 +48,30 @@ const heroImgs = [
       VER PRODUCTOS
     </a>
 
-    <!-- Vitrina de productos: 5 chips flotantes -->
-    <div class="mt-14 flex justify-center items-end gap-3 sm:gap-5 md:gap-7">
+    <!-- Vitrina de productos: 5 chips que rotan al azar con destellos -->
+    <div id="hero-showcase" class="mt-14 flex justify-center items-end gap-4 sm:gap-6 md:gap-8" data-chips={CHIPS}>
       {heroImgs.map((it, idx) => (
         <a
-          href="/catalogo"
-          title={it.label}
-          class="hero-chip group relative block rounded-full bg-white p-2 sm:p-2.5 ring-1 ring-white/70 shadow-[0_10px_30px_-8px_rgba(2,24,54,0.55)] hover:-translate-y-2 hover:ring-gold-400 transition-all duration-300"
-          style={`--d:${idx * 0.6}s`}
+          href={it.u}
+          title={it.n}
+          data-chip
+          class="hero-chip group relative block rounded-full hover:-translate-y-2 transition-transform duration-300"
+          style={`--d:${idx * 0.7}s`}
         >
-          <span class="block w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full overflow-hidden bg-gray-50 flex items-center justify-center">
-            <img src={it.img} alt={it.label} loading="lazy" class="w-full h-full object-contain p-1.5 group-hover:scale-110 transition-transform duration-500" />
+          <span class="chip-ring" aria-hidden="true"></span>
+          <span class="chip-disc block relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full overflow-hidden bg-white">
+            <img data-chip-img src={it.i} alt={it.n} loading="lazy" class="chip-img is-front" />
+            <img data-chip-img alt="" aria-hidden="true" class="chip-img" />
+            <span class="chip-flash" aria-hidden="true"></span>
           </span>
-          <span class="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-white/0 group-hover:text-white/90 transition">{it.label}</span>
+          <span class="chip-sparkles" aria-hidden="true"></span>
+          <span data-chip-label class="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 max-w-[8rem] truncate text-[11px] font-medium text-white/0 group-hover:text-white/90 transition">{it.n}</span>
         </a>
       ))}
     </div>
   </div>
+
+  <script is:inline type="application/json" id="hero-pool" set:html={JSON.stringify(heroPool)}></script>
 </section>
 
 <style>
@@ -74,16 +86,91 @@ const heroImgs = [
     100% { transform: scale(1.07) translate3d(-1.2%, -0.9%, 0); }
   }
   /* Chips de productos: flotar suave con desfase por chip. */
-  .hero-chip { animation: heroFloat 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .hero-chip {
+    animation: heroFloat 6s ease-in-out infinite;
+    animation-delay: var(--d, 0s);
+    filter: drop-shadow(0 12px 22px rgba(2, 24, 54, 0.55));
+  }
   @keyframes heroFloat {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-7px); }
   }
   .hero-chip:hover { animation-play-state: paused; }
-  /* Respeta a quien prefiere menos movimiento: imagen fija y sin WebGL. */
+
+  /* Anillo dorado/azul girando lento alrededor del disco (look premium). */
+  .chip-ring {
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    background: conic-gradient(from 0deg, #e9c766, #0a2a52, #e9c766, #0a2a52, #e9c766);
+    animation: chipSpin 7s linear infinite;
+    opacity: 0.95;
+  }
+  @keyframes chipSpin { to { transform: rotate(360deg); } }
+  .chip-disc {
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+    z-index: 1;
+  }
+
+  /* Crossfade entre la imagen actual y la siguiente. */
+  .chip-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 7px;
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  .chip-img.is-front { opacity: 1; transform: scale(1); }
+  .hero-chip:hover .chip-img.is-front { transform: scale(1.1); }
+
+  /* Destello radial al cambiar de producto. */
+  .chip-flash {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.95), rgba(255, 245, 210, 0.4) 45%, rgba(255, 255, 255, 0) 70%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .hero-chip.is-swapping .chip-flash { animation: chipFlash 0.8s ease-out; }
+  @keyframes chipFlash {
+    0%   { opacity: 0; transform: scale(0.55); }
+    30%  { opacity: 0.9; }
+    100% { opacity: 0; transform: scale(1.2); }
+  }
+
+  /* Chispas que estallan hacia afuera al cambiar. */
+  .chip-sparkles { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .chip-sparkles .spark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
+    background: linear-gradient(135deg, #fffbe8, #f0c75a);
+    clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+    filter: drop-shadow(0 0 4px rgba(255, 236, 170, 0.9));
+    opacity: 0;
+    animation: sparkBurst 0.85s ease-out forwards;
+  }
+  @keyframes sparkBurst {
+    0%   { opacity: 0; transform: translate(0, 0) scale(0) rotate(0deg); }
+    25%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1) rotate(160deg); }
+  }
+
+  /* Respeta a quien prefiere menos movimiento: todo quieto, sin rotación. */
   @media (prefers-reduced-motion: reduce) {
     .hero-bg { animation: none; transform: scale(1.02); }
     .hero-chip { animation: none; }
+    .chip-ring { animation: none; }
+    .chip-img { transition: none; }
     #hero-ripple { display: none !important; }
   }
 </style>
@@ -216,5 +303,99 @@ const heroImgs = [
     reduce.addEventListener?.('change', (e) => {
       if (e.matches) { running = false; cancelAnimationFrame(raf); canvas.style.opacity = '0'; }
     });
+  })();
+</script>
+
+<script>
+  // Vitrina del hero: los 5 chips rotan infinitamente con productos al azar
+  // del catálogo, con crossfade + destello + chispas. Mejora progresiva:
+  // sin JS o con prefers-reduced-motion quedan los 5 iniciales fijos.
+  (() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const showcase = document.getElementById('hero-showcase');
+    const raw = document.getElementById('hero-pool')?.textContent;
+    if (!showcase || !raw || reduce.matches) return;
+
+    let pool: { i: string; n: string; u: string }[] = [];
+    try { pool = JSON.parse(raw); } catch { return; }
+    if (pool.length < 10) return;
+
+    const chips = Array.from(showcase.querySelectorAll<HTMLAnchorElement>('[data-chip]'));
+    const shown = new Set(chips.map((c) => c.getAttribute('href') || ''));
+
+    const nextProduct = () => {
+      let p = pool[0], tries = 0;
+      do { p = pool[Math.floor(Math.random() * pool.length)]; tries++; }
+      while (shown.has(p.u) && tries < 20);
+      return p;
+    };
+
+    const preload = (src: string) =>
+      new Promise<void>((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = src; });
+
+    const sparkle = (chip: Element) => {
+      const box = chip.querySelector('.chip-sparkles');
+      if (!box) return;
+      const N = 6;
+      for (let i = 0; i < N; i++) {
+        const s = document.createElement('span');
+        s.className = 'spark';
+        const ang = (Math.PI * 2 * i) / N + Math.random() * 0.6;
+        const dist = 24 + Math.random() * 18;
+        s.style.setProperty('--sx', `${Math.cos(ang) * dist}px`);
+        s.style.setProperty('--sy', `${Math.sin(ang) * dist}px`);
+        s.style.animationDelay = `${Math.random() * 0.1}s`;
+        box.appendChild(s);
+        setTimeout(() => s.remove(), 950);
+      }
+    };
+
+    const swap = async (chip: HTMLAnchorElement) => {
+      const p = nextProduct();
+      const imgs = Array.from(chip.querySelectorAll<HTMLImageElement>('[data-chip-img]'));
+      const front = (chip.querySelector('.chip-img.is-front') as HTMLImageElement) || imgs[0];
+      const back = imgs.find((x) => x !== front);
+      if (!back) return;
+      await preload(p.i);
+      shown.delete(chip.getAttribute('href') || '');
+      back.src = p.i; back.alt = p.n;
+      chip.setAttribute('href', p.u);
+      chip.setAttribute('title', p.n);
+      const label = chip.querySelector('[data-chip-label]');
+      if (label) label.textContent = p.n;
+      shown.add(p.u);
+      back.classList.add('is-front');
+      front.classList.remove('is-front');
+      chip.classList.remove('is-swapping');
+      void (chip as HTMLElement).offsetWidth;
+      chip.classList.add('is-swapping');
+      sparkle(chip);
+      setTimeout(() => chip.classList.remove('is-swapping'), 850);
+    };
+
+    let timers: number[] = [];
+    let running = false;
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      chips.forEach((chip, idx) => {
+        const loop = () => {
+          const delay = 2600 + Math.random() * 2200;
+          timers[idx] = window.setTimeout(async () => {
+            if (!running) return;
+            await swap(chip);
+            if (running) loop();
+          }, delay);
+        };
+        timers[idx] = window.setTimeout(loop, 900 + idx * 650);
+      });
+    };
+    const stop = () => { running = false; timers.forEach(clearTimeout); timers = []; };
+
+    const io = new IntersectionObserver((e) => {
+      if (e[0]?.isIntersecting) start(); else stop();
+    }, { threshold: 0.05 });
+    io.observe(showcase);
   })();
 </script>
