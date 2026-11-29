@@ -25,7 +25,45 @@ const waText = encodeURIComponent(
 const largeImage = product.image
   ? product.image.replace('fit=400%2C400', 'fit=1200%2C1200').replace('resize=300%2C300', 'fit=1200%2C1200')
   : null;
+
+// Datos estructurados (schema.org Product) para resultados enriquecidos y
+// para que Google pueda leer el producto desde la propia ficha.
+const SMALL = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'y', 'o', 'a', 'en', 'para', 'por', 'un', 'una', 'al', 'su']);
+const nicer = (s: string) =>
+  s.toLowerCase().split(/\s+/).filter(Boolean).map((w, i) =>
+    i > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)
+  ).join(' ');
+
+const nombre = nicer(product.name);
+let descr = (product.description || '').replace(/\s+/g, ' ').trim();
+if (!descr || /^(Peso:|Dimensiones:)/i.test(descr)) descr = descr ? `${nombre}. ${descr}` : nombre;
+
+const priceNum = product.price ? parseInt(product.price.replace(/[^\d]/g, ''), 10) : null;
+const canonical = new URL(`/producto/${product.slug}`, Astro.site).href;
+const schema = {
+  '@context': 'https://schema.org/',
+  '@type': 'Product',
+  name: nombre,
+  image: largeImage ? [largeImage] : undefined,
+  description: descr,
+  sku: product.sku || undefined,
+  brand: { '@type': 'Brand', name: 'Productos Náuticos' },
+  ...(priceNum && priceNum > 0
+    ? {
+        offers: {
+          '@type': 'Offer',
+          url: canonical,
+          priceCurrency: 'CLP',
+          price: priceNum,
+          availability: 'https://schema.org/InStock',
+          itemCondition: 'https://schema.org/NewCondition',
+        },
+      }
+    : {}),
+};
 ---
+
+<script type="application/ld+json" is:inline set:html={JSON.stringify(schema)} />
 
 <Layout
   title={`${product.name}${product.sku ? ' | ' + product.sku : ''} | Productos Náuticos`}
