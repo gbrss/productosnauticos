@@ -4,7 +4,7 @@ import { getAllProducts } from '../data/products';
 // Pool de productos con foto. El azar se resuelve en el cliente para que
 // varíe en cada visita (evita que el caché de Cloudflare lo congele).
 const pool = getAllProducts()
-  .filter((p) => p.image)
+  .filter((p) => p.image && !/woocommerce-placeholder|placeholder\.png/i.test(p.image))
   .map((p) => ({ i: p.image as string, u: `/producto/${p.slug}`, n: p.name }));
 
 // Mezcla simple para el fallback sin JS (orden distinto en cada build).
@@ -76,9 +76,11 @@ const TILES = 6;
       const j = Math.floor(Math.random() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
-    const pick = a.slice(0, n);
 
-    grid.innerHTML = pick.map((it) => (
+    const load = (src: string) =>
+      new Promise<boolean>((res) => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = src; });
+
+    const tile = (it: { i: string; u: string; n: string }) =>
       '<a href="' + it.u + '" title="' + it.n.replace(/"/g, '&quot;') + '" ' +
         'class="ig-tile group relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-white/10 shadow-lg">' +
         '<img src="' + it.i + '" alt="" loading="lazy" class="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-110" />' +
@@ -88,7 +90,16 @@ const TILES = 6;
             'Ver producto' +
           '</span>' +
         '</span>' +
-      '</a>'
-    )).join('');
+      '</a>';
+
+    // Sólo muestra productos cuya imagen realmente carga (descarta rotas).
+    (async () => {
+      const picked: typeof pool = [];
+      for (const it of a) {
+        if (picked.length >= n) break;
+        if (await load(it.i)) picked.push(it);
+      }
+      if (picked.length) grid.innerHTML = picked.map(tile).join('');
+    })();
   })();
 </script>

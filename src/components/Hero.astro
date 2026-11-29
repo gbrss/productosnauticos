@@ -6,7 +6,7 @@ import { nicer } from '../lib/text';
 // Pool de productos con foto para la vitrina rotativa. El azar y la rotación
 // infinita se resuelven en el cliente; limitamos el pool para no inflar el HTML.
 const pool = getAllProducts()
-  .filter((p) => p.image)
+  .filter((p) => p.image && !/woocommerce-placeholder|placeholder\.png/i.test(p.image))
   .map((p) => ({ i: p.image as string, n: nicer(p.name), u: `/producto/${p.slug}` }));
 
 const shuffled = [...pool].sort(() => Math.random() - 0.5);
@@ -323,15 +323,17 @@ const CHIPS = 5;
     const chips = Array.from(showcase.querySelectorAll<HTMLAnchorElement>('[data-chip]'));
     const shown = new Set(chips.map((c) => c.getAttribute('href') || ''));
 
+    const bad = new Set<string>(); // imágenes rotas detectadas en runtime
     const nextProduct = () => {
       let p = pool[0], tries = 0;
       do { p = pool[Math.floor(Math.random() * pool.length)]; tries++; }
-      while (shown.has(p.u) && tries < 20);
+      while ((shown.has(p.u) || bad.has(p.i)) && tries < 40);
       return p;
     };
 
-    const preload = (src: string) =>
-      new Promise<void>((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = src; });
+    // Resuelve true sólo si la imagen realmente carga (descarta las rotas).
+    const preloadOk = (src: string) =>
+      new Promise<boolean>((res) => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = src; });
 
     const sparkle = (chip: Element) => {
       const box = chip.querySelector('.chip-sparkles');
@@ -351,12 +353,18 @@ const CHIPS = 5;
     };
 
     const swap = async (chip: HTMLAnchorElement) => {
-      const p = nextProduct();
       const imgs = Array.from(chip.querySelectorAll<HTMLImageElement>('[data-chip-img]'));
       const front = (chip.querySelector('.chip-img.is-front') as HTMLImageElement) || imgs[0];
       const back = imgs.find((x) => x !== front);
       if (!back) return;
-      await preload(p.i);
+      // Elegir un producto cuya imagen cargue; las rotas se descartan.
+      let p: { i: string; n: string; u: string } | null = null;
+      for (let i = 0; i < 8; i++) {
+        const cand = nextProduct();
+        if (await preloadOk(cand.i)) { p = cand; break; }
+        bad.add(cand.i);
+      }
+      if (!p) return;
       shown.delete(chip.getAttribute('href') || '');
       back.src = p.i; back.alt = p.n;
       chip.setAttribute('href', p.u);
@@ -392,6 +400,14 @@ const CHIPS = 5;
       });
     };
     const stop = () => { running = false; timers.forEach(clearTimeout); timers = []; };
+
+    // Valida las imágenes iniciales (render del servidor): si alguna está rota
+    // o es placeholder, la reemplaza de inmediato por otro producto.
+    chips.forEach(async (chip) => {
+      const front = chip.querySelector('.chip-img.is-front') as HTMLImageElement | null;
+      const src = front?.getAttribute('src');
+      if (src && !(await preloadOk(src))) { bad.add(src); await swap(chip); }
+    });
 
     const io = new IntersectionObserver((e) => {
       if (e[0]?.isIntersecting) start(); else stop();
