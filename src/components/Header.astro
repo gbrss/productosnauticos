@@ -85,6 +85,13 @@ const navItems = [
           ></div>
         </div>
 
+        <!-- Buscar (móvil): ícono al costado del menú que despliega la barra -->
+        <button id="mobile-search-btn" class="lg:hidden p-2 text-navy-700" aria-label="Buscar" aria-expanded="false">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </button>
+
         <!-- Mobile menu button -->
         <button id="mobile-menu-btn" class="lg:hidden p-2 text-navy-700" aria-label="Menú">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -95,22 +102,26 @@ const navItems = [
     </div>
   </div>
 
+  <!-- Barra de búsqueda móvil (se despliega con el ícono de lupa) -->
+  <div id="mobile-search" class="hidden lg:hidden border-t border-navy-100 bg-white px-4 py-3">
+    <div class="relative max-w-7xl mx-auto" data-search-root>
+      <input
+        type="search"
+        placeholder="Buscar productos ..."
+        autocomplete="off"
+        data-search-input
+        class="w-full pl-4 pr-10 py-2.5 text-sm border border-navy-200 rounded-full focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent"
+      />
+      <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-navy-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <div data-search-results class="hidden mt-2 max-h-80 overflow-y-auto bg-white rounded-2xl border border-navy-100 shadow-lg py-2"></div>
+    </div>
+  </div>
+
   <!-- Mobile menu -->
   <div id="mobile-menu" class="hidden lg:hidden border-t border-navy-100 bg-white">
     <nav class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">
-      <div class="relative mb-2" data-search-root>
-        <input
-          type="search"
-          placeholder="Buscar productos ..."
-          autocomplete="off"
-          data-search-input
-          class="w-full pl-4 pr-10 py-2.5 text-sm border border-navy-200 rounded-full focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent"
-        />
-        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-navy-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-        </svg>
-        <div data-search-results class="hidden mt-2 max-h-80 overflow-y-auto bg-white rounded-2xl border border-navy-100 shadow-lg py-2"></div>
-      </div>
       {navItems.map((item) => (
         <a href={item.href} class="px-3 py-2.5 text-sm font-medium text-navy-700 hover:bg-navy-50 rounded-lg">
           {item.label}
@@ -123,7 +134,19 @@ const navItems = [
 <script>
   const btn = document.getElementById('mobile-menu-btn');
   const menu = document.getElementById('mobile-menu');
-  btn?.addEventListener('click', () => menu?.classList.toggle('hidden'));
+  const sbtn = document.getElementById('mobile-search-btn');
+  const sbar = document.getElementById('mobile-search');
+  btn?.addEventListener('click', () => {
+    menu?.classList.toggle('hidden');
+    sbar?.classList.add('hidden'); // cierra la búsqueda al abrir el menú
+  });
+  sbtn?.addEventListener('click', () => {
+    const willShow = sbar?.classList.contains('hidden');
+    sbar?.classList.toggle('hidden');
+    menu?.classList.add('hidden'); // cierra el menú al abrir la búsqueda
+    sbtn.setAttribute('aria-expanded', String(!!willShow));
+    if (willShow) (sbar?.querySelector('input') as HTMLInputElement | null)?.focus();
+  });
 
   // Buscador en vivo: carga el índice una sola vez (al primer foco) y filtra.
   type Item = { n: string; s: string; p: string; i: string; u: string };
